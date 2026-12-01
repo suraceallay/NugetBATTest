@@ -1,4 +1,4 @@
-﻿using NuGetPackageBAT.Tests.Helpers;
+using NuGetPackageBAT.Tests.Helpers;
 
 namespace PackageAudit.Tests
 {
@@ -69,6 +69,12 @@ namespace PackageAudit.Tests
         public void Package_License_Presence()
         {
             VerifyPackageFile("license.txt");
+        }
+
+        [TestMethod]
+        public void Package_Icon_Presence()
+        {
+            VerifyPackageFile("icon.png");
         }
 
         //************************** DLL Properties & Authenticode Checks (BAT 2) ***************//
