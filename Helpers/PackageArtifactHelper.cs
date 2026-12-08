@@ -2,8 +2,20 @@
 
 namespace NuGetPackageBAT.Tests.Helpers
 {
+    /// <summary>
+    /// Provides helpers for checking required files inside package folders and ZIP archives.
+    /// </summary>
     public class PackageArtifactHelper
     {
+        /// <summary>
+        /// Finds package folders or archives that do not contain the required file.
+        /// </summary>
+        /// <param name="existingFolder">The folder containing package directories or archives.</param>
+        /// <param name="requiredFileName">The file name to locate.</param>
+        /// <param name="notArchives">Returns entries that are not valid ZIP archives.</param>
+        /// <returns>The names of packages missing the required file.</returns>
+
+
         public static List<string> FindMissingFiles(
             string existingFolder,
             string requiredFileName,
@@ -29,12 +41,10 @@ namespace NuGetPackageBAT.Tests.Helpers
 
                     if (Directory.Exists(path))
                     {
-                        // Already a normal folder
                         folderToCheck = path;
                     }
                     else
                     {
-                        // Try extracting the archive
                         folderToCheck = Path.Combine(tempRoot, name);
 
                         try
@@ -51,11 +61,11 @@ namespace NuGetPackageBAT.Tests.Helpers
                     checkedCount++;
 
                     bool fileExists = Directory
-                        .EnumerateFiles(folderToCheck, "*", SearchOption.AllDirectories)
-                        .Any(file => string.Equals(
-                            Path.GetFileName(file),
+                        .EnumerateFiles(
+                            folderToCheck,
                             requiredFileName,
-                            StringComparison.OrdinalIgnoreCase));
+                            SearchOption.AllDirectories)
+                        .Any();
 
                     if (!fileExists)
                     {
@@ -79,5 +89,6 @@ namespace NuGetPackageBAT.Tests.Helpers
                 }
             }
         }
+
     }
 }
