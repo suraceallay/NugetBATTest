@@ -1,4 +1,4 @@
-﻿using NuGetPackageBAT.Tests.Helpers;
+using NuGetPackageBAT.Tests.Helpers;
 
 namespace PackageAudit.Tests
 {
@@ -241,8 +241,8 @@ namespace PackageAudit.Tests
 
 
 
-        /// <summary>Verifies that each package directory contains a CycloneDX SBOM file.</summary>
-        [TestMethod]
+
+        /// <summary>Verifies that each package directory contains a CycloneDX SBOM file.</summary>        [TestMethod]
         public void Package_SBOM_Presence()
         {
             // Arrange
