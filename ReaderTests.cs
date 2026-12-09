@@ -77,25 +77,25 @@ namespace PackageAudit.Tests
 
         /// <summary>Verifies that every package contains a README.md file.</summary>
         [TestMethod]
-        public void Package_README_Presence()
+        public void Package_README_File_Presence()
         {
             VerifyPackageFile("README.md");
         }
 
         /// <summary>Verifies that every package contains a .signature.p7s file.</summary>
         [TestMethod]
-        public void Package_Signature_Presence()
+        public void Package_Signature_File_Presence()
         {
             VerifyPackageFile(".signature.p7s");
         }
 
         /// <summary>Verifies that every package contains a license.txt file.</summary>
         [TestMethod]
-        public void Package_License_Presence()
+        public void Package_License_File_Presence()
         {
             VerifyPackageFile("license.txt");
         }
-
+        /// <summary>Verifies that every package contains a *.dll file.</summary>
         [TestMethod]
         public void Package_DLL_Presence()
         {
@@ -260,10 +260,9 @@ namespace PackageAudit.Tests
                 FormatFailures("Digital Signature", errors));
         }
 
-
-
-
-        /// <summary>Verifies that each package directory contains a CycloneDX SBOM file.</summary>        [TestMethod]
+        /// <summary>Verifies that each package directory contains a CycloneDX SBOM file.</summary> 
+        /// 
+        [TestMethod]
         public void Valid_SBOM_File_Presence()
         {
             // Arrange
