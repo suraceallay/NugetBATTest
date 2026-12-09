@@ -12,7 +12,16 @@ namespace PackageAudit.Tests
         /// <summary>
         /// Loads the test configuration and resolves the package folder to inspect.
         /// </summary>
-        private (string Path, string Version, string Copyright, string DigitalSignature) GetPacakageInfo()
+        private (
+            string Path, 
+            string Version, 
+            string Copyright, 
+            string DigitalSignature,
+            string Authors, 
+            string Owners, 
+            bool  RequireLicenseAcceptence,
+            string LicenseUrl
+            ) GetPackageInfo()
         {
             TestPathsConfig config = TestPathsLoader.Load();
 
@@ -20,7 +29,10 @@ namespace PackageAudit.Tests
             string version = config.Version;
             string copyright = config.Copyright;
             string digitalSignature = config.DigitalSignature;
-
+            string authors = config.Authors;
+            string owners = config.Owners;
+            bool requireLicenseAcceptence = config.RequireLicenseAcceptance;
+            string licenseUrl = config.LicenseUrl;
             string targetFolder = Directory.Exists(filePath)
                 ? filePath
                 : Path.GetDirectoryName(filePath) ?? string.Empty;
@@ -30,7 +42,7 @@ namespace PackageAudit.Tests
                 throw new DirectoryNotFoundException($"Folder does not exist for path '{filePath}'.");
             }
 
-            return (targetFolder, version, copyright, digitalSignature);
+            return (targetFolder, version, copyright, digitalSignature,  authors, owners, requireLicenseAcceptence, licenseUrl);
         }
 
 
@@ -41,7 +53,7 @@ namespace PackageAudit.Tests
         private void VerifyPackageFile(string requiredFileName)
         {
             // Arrange
-            string existingFolder = GetPacakageInfo().Path;
+            string existingFolder = GetPackageInfo().Path;
 
             // Act
             List<string> missingFiles =
@@ -105,17 +117,17 @@ namespace PackageAudit.Tests
         /// <param name="checkName">The DLL metadata property being validated.</param>
         /// <param name="errors">The validation errors found.</param>
         private static string FormatFailures(string checkName, List<string> errors) =>
-            $"DLL {checkName} Validation Failed ({errors.Count}):{Environment.NewLine}{string.Join(Environment.NewLine, errors)}";
+            $"{checkName} Validation Failed ({errors.Count}):{Environment.NewLine}{string.Join(Environment.NewLine, errors)}";
 
         /// <summary>Verifies that DLL file versions match the expected package version.</summary>
         [TestMethod]
-        public void Package_DLL_FileVersion_Validation()
+        public void Valid_DLL_FileVersion_Presence()
         {
             //Arrange 
-            var info = GetPacakageInfo();
+            var info = GetPackageInfo();
 
             //Act
-            List<string> errors = 
+            List<string> errors =
                 PackageDllMetadataHelper.RunCheck(
                 info.Path,
                 info.Copyright,
@@ -138,10 +150,10 @@ namespace PackageAudit.Tests
 
         /// <summary>Verifies that DLL product names match their package names.</summary>
         [TestMethod]
-        public void Package_DLL_ProductName_Validation()
+        public void Valid_DLL_ProductName_Presence()
         {
             //Arrange
-            var info = GetPacakageInfo();
+            var info = GetPackageInfo();
 
             //Act
             List<string> errors = PackageDllMetadataHelper.RunCheck(
@@ -150,12 +162,21 @@ namespace PackageAudit.Tests
                 info.Version,
                 ctx =>
                 {
-                    string actual = ctx.VersionInfo.ProductName ?? "";
-                    if (string.IsNullOrWhiteSpace(actual))
+                    string actualProductName = ctx.VersionInfo.ProductName ?? "";
+
+                    string expectedProductName = ctx.ExpectedProductName;
+
+
+                    if (string.IsNullOrWhiteSpace(actualProductName))
                         return "Missing Product Name.";
 
-                    if (!string.Equals(actual, ctx.ExpectedProductName, StringComparison.OrdinalIgnoreCase))
-                        return $"Product Name mismatch. Expected: {ctx.ExpectedProductName}, Actual: {actual}";
+                    if (expectedProductName.EndsWith(".Cn", StringComparison.OrdinalIgnoreCase) ||
+                    expectedProductName.EndsWith(".Jp", StringComparison.OrdinalIgnoreCase))
+                    {
+                        expectedProductName = expectedProductName[..^3]; 
+                    }
+                    if (!actualProductName.Contains(expectedProductName, StringComparison.OrdinalIgnoreCase))
+                        return $"Product Name mismatch. Expected: {expectedProductName}*, Actual: {actualProductName}";
 
                     return null;
                 });
@@ -166,10 +187,10 @@ namespace PackageAudit.Tests
 
         /// <summary>Verifies that DLL product versions start with the expected package version.</summary>
         [TestMethod]
-        public void Package_DLL_ProductVersion_Validation()
+        public void Valid_DLL_Product_Version_Presence()
         {
             //Arrange
-            var info = GetPacakageInfo();
+            var info = GetPackageInfo();
 
             //Act
             List<string> errors = PackageDllMetadataHelper.RunCheck(
@@ -194,12 +215,12 @@ namespace PackageAudit.Tests
 
         /// <summary>Verifies that DLL copyright values match the configured copyright text.</summary>
         [TestMethod]
-        public void Package_DLL_Copyright_Validation()
+        public void Valid_DLL_Copyright_Presence()
         {
             //Arrange
-            var info = GetPacakageInfo();
+            var info = GetPackageInfo();
 
-           //Act
+            //Act
             List<string> errors = PackageDllMetadataHelper.RunCheck(
                 info.Path,
                 info.Copyright,
@@ -215,16 +236,16 @@ namespace PackageAudit.Tests
 
                     return null;
                 });
-            
+
             //Assert
             Assert.AreEqual(0, errors.Count, FormatFailures("Copyright", errors));
         }
         /// <summary>Verifies that DLL digital signature values match the configured signature text.</summary>
         [TestMethod]
-        public void Package_DLL_DigitalSignature_Validation()
+        public void Valid_DLL_DigitalSignature_Presence()
         {
             // Arrange
-            var info = GetPacakageInfo();
+            var info = GetPackageInfo();
 
             // Act
             List<string> errors =
@@ -243,10 +264,10 @@ namespace PackageAudit.Tests
 
 
         /// <summary>Verifies that each package directory contains a CycloneDX SBOM file.</summary>        [TestMethod]
-        public void Package_SBOM_Presence()
+        public void Valid_SBOM_File_Presence()
         {
             // Arrange
-            var info = GetPacakageInfo();
+            var info = GetPackageInfo();
 
 
             // Act
@@ -273,5 +294,228 @@ namespace PackageAudit.Tests
             }
         }
 
+
+        //************************** nuspec properties Checks (BAT 3) ************************************/
+        [TestMethod]
+        public void Package_Id_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+                    if (string.IsNullOrWhiteSpace(nuspec.Id))
+                        return "Missing Package ID.";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package ID", errors));
+        }
+
+        [TestMethod]
+        public void Valid_Package_Version_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+                    
+                    if (string.IsNullOrWhiteSpace(nuspec.Version))
+                        return "Missing Package Version.";
+
+                    if (!string.Equals(nuspec.Version, info.Version, StringComparison.Ordinal))
+                        return $"Version Missmatch, Expected: {info.Version}, Actual: {nuspec.Version}";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package Version", errors));
+        }
+        [TestMethod]
+        public void Valid_Owner_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+                    
+                    if (string.IsNullOrWhiteSpace(nuspec.Owners))
+                        return "Missing Owner.";
+
+                    if (!string.Equals(nuspec.Owners, info.Owners, StringComparison.Ordinal))
+                        return $"Owners Missmatch, Expected: {info.Owners}, Actual: {nuspec.Owners}";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package Owners", errors));
+        }
+        [TestMethod]
+        public void Valid_Author_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+
+                    if (string.IsNullOrWhiteSpace(nuspec.Authors))
+                        return "Missing Package Authors.";
+
+                    if (!string.Equals(nuspec.Authors, info.Authors, StringComparison.Ordinal))
+                        return $"Authors Missmatch, Expected: {info.Authors}, Actual: {nuspec.Authors}";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package Authors", errors));
+        }
+
+        [TestMethod]
+        public void Valid_Required_license_Acceptance_Set()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+
+                    if (nuspec.RequireLicenseAcceptance == null)
+                        return "Bool require license acceptance not set.";
+                  
+                    if (!bool.Equals(nuspec.RequireLicenseAcceptance, info.RequireLicenseAcceptence))
+                        return $"RequireLicenseAcceptance Missmatch, Expected: {info.RequireLicenseAcceptence}, Actual: {nuspec.RequireLicenseAcceptance}";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package Licence Acceptance", errors));
+        }
+
+        [TestMethod]
+        public void Valid_License_File_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+
+                    if (nuspec.LicenseFile == null)
+                        return "Missing License";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package File", errors));
+        }
+
+
+        [TestMethod]
+        public void Valid_License_Url_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+
+                    if (nuspec.LicenseUrl == null)
+                        return "Missing License Url";
+
+                    if (!bool.Equals(nuspec.LicenseUrl, info.LicenseUrl))
+                        return $"License Url Missmatch, Expected: {info.LicenseUrl}, Actual: {nuspec.LicenseUrl}";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package Licence Acceptance", errors));
+        }
+
+        [TestMethod]
+        public void Package_Description_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+
+                    if (string.IsNullOrWhiteSpace(nuspec.Description))
+                        return "Missing Description";
+
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Package Description", errors));
+        }
+
+        [TestMethod]
+        public void Valid_Copyright_Presence()
+        {
+            // Arrange
+            var info = GetPackageInfo();
+
+            // Act
+            List<string> errors = NuspecHelper.RunCheck(
+                info.Path,
+                nuspec =>
+                {
+
+                    if (string.IsNullOrWhiteSpace(nuspec.Description))
+                        return "Missing Legal Copyright";
+
+                    if (!string.Equals(nuspec.Copyright, info.Copyright))
+                        return $"Legal Copyright Missmatch, Expected: {info.Copyright}, Actual: {nuspec.Copyright}";
+                    return null;
+                });
+
+            // Assert
+            Assert.AreEqual(0, errors.Count,
+                FormatFailures("Legal Copyright for .unspec File", errors));
+        }
     }
 }

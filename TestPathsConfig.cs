@@ -26,6 +26,22 @@ namespace PackageAudit.Tests
         /// <summary>Gets or sets the expected DLL digital signature.</summary>
         [JsonPropertyName("digitalSignature")]
         public string DigitalSignature { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the expected  authors.</summary>
+        [JsonPropertyName("authors")]
+        public string Authors { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the expected  owners.</summary>
+        [JsonPropertyName("owners")]
+        public string Owners { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the expected  require license acceptance.</summary>
+        [JsonPropertyName("requireLicenseAcceptance")]
+        public bool RequireLicenseAcceptance { get; set; }
+
+        /// <summary>Gets or sets the expected license url.</summary>
+        [JsonPropertyName("licenseUrl")]
+        public string LicenseUrl { get; set; } = string.Empty;
     }
 
     /// <summary>

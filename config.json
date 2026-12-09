@@ -1,6 +1,11 @@
 {
-  "filePath": "C:\\Users\\vahih\\C1MauiCn_11.0.20262.109-hotfix_2026v2_1\\NugetPackages",
-  "version": "11.0.20262.109",
+  "filePath": "D:\\BlazorAutomation\\NuGets\\C1AndroidCn_11.0.20262.107-hotfix_2026v2_1\\NugetPackages",
+  "version": "11.0.20262.107",
   "copyright": "©️ GrapeCity Software, Inc. All rights reserved.",
-  "DigitalSignature": "Xi'an GrapeCity Software Co., Ltd."
+  "digitalSignature": "Xi'an GrapeCity Software Co., Ltd.",
+  "authors": "GrapeCity Software, Inc.",
+  "projectUrl": "https://www.grapecity.com.cn/developer/componentone-enterprise",
+  "owners": "GrapeCity Software, Inc.",
+  "requireLicenseAcceptance": true,
+  "licenseUrl": "https://aka.ms/deprecateLicenseUrl"
 }
